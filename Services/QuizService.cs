@@ -3,7 +3,7 @@ using AiAssistantApi.Models;
 
 namespace AiAssistantApi.Services;
 
-public class QuizService(OllamaService ai)
+public class QuizService(OllamaService ai, RedisService redis)
 {
     public async Task<List<QuizQuestionDto>> GenerateFromText(string text, string topic, int count)
     {
@@ -25,7 +25,9 @@ public class QuizService(OllamaService ai)
             "- JSON dışında HİÇBİR şey yazma\n\n" +
             $"Metin (Konu: {topic}):\n{truncated}";
 
-        var raw = await ai.SendMessageAsync([], prompt);
+        var cached = await redis.GetCacheAsync(prompt);
+        var raw = cached ?? await ai.SendMessageAsync([], prompt);
+        if (cached is null) await redis.SetCacheAsync(prompt, raw, TimeSpan.FromHours(24));
 
         raw = raw.Trim();
         if (raw.StartsWith("```")) raw = raw[raw.IndexOf('\n')..];

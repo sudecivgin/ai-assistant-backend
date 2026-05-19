@@ -3,7 +3,7 @@ using AiAssistantApi.Models;
 
 namespace AiAssistantApi.Services;
 
-public class FlashcardService(OllamaService ai)
+public class FlashcardService(OllamaService ai, RedisService redis)
 {
     public async Task<List<FlashcardDto>> GenerateFromText(string text, string topic, int count)
     {
@@ -13,7 +13,9 @@ public class FlashcardService(OllamaService ai)
                      "[{\"question\": \"soru1\", \"answer\": \"cevap1\"}, {\"question\": \"soru2\", \"answer\": \"cevap2\"}]\n\n" +
                      $"Metin:\n{truncated}";
 
-        var raw = await ai.SendMessageAsync([], prompt);
+        var cached = await redis.GetCacheAsync(prompt);
+        var raw = cached ?? await ai.SendMessageAsync([], prompt);
+        if (cached is null) await redis.SetCacheAsync(prompt, raw, TimeSpan.FromHours(24));
 
         var start = raw.IndexOf('[');
         var end = raw.LastIndexOf(']');
