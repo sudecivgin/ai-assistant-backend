@@ -40,6 +40,12 @@ public class StatsController(AppDbContext db) : ControllerBase
             .Take(5)
             .ToListAsync();
 
+        var lastQuiz = await db.QuizResults
+            .Where(q => q.UserId == UserId)
+            .OrderByDescending(q => q.CreatedAt)
+            .Select(q => new { q.Topic, q.Score, q.TotalQuestions, q.Percentage, q.CreatedAt })
+            .FirstOrDefaultAsync();
+
         return Ok(new
         {
             totalCards,
@@ -49,6 +55,7 @@ public class StatsController(AppDbContext db) : ControllerBase
             totalQuizzes,
             avgQuizScore,
             dueTopics,
+            lastQuiz,
         });
     }
 }
